@@ -5,7 +5,8 @@ const ctx = canvas.getContext("2d")
 const vijanden = [];
 let spawnTeller = 0;
 const keys = {};
-const speler = { x: 0, y: 0, grootte: 50, snelheid: 5 };
+//HP staat voor healthpoints, AD spaat voor atack damage
+const speler = { x: 0, y: 0, grootte: 50, snelheid: 5, HP: 100, AD: 10, richting: "reschts", loopt: false };
 
 function canvasgrote() {
     canvas.width = window.innerWidth;
@@ -18,14 +19,43 @@ function drawachtergrond() {
     ctx.clearRect(0, 0, canvas.width, canvas.height)
 }
 
-function drawspeler() {
-    ctx.fillStyle = "black";
-    ctx.fillRect(speler.x, speler.y, speler.grootte, speler.grootte);
+const ridderImage = new Image();
+ridderImage.src = "assets/_Run.png";
+const ridderData = { frame: 0, frameTeller: 0 };
 
+function drawspeler() {
+    if (!ridderImage.complete || ridderImage.naturalWidth === 0) return;
+
+    // Alleen tijdens het lopen wisselen we van plaatje.
+    if (speler.loopt) {
+        ridderData.frameTeller++;
+        if (ridderData.frameTeller >= 6) {
+            ridderData.frame = (ridderData.frame + 1) % 10;
+            ridderData.frameTeller = 0;
+        }
+    } else {
+        ridderData.frame = 0;
+        ridderData.frameTeller = 0;
+    }
+
+    ctx.save();
+    // Verplaats het tekenpunt naar de speler.
+    ctx.translate(speler.x, speler.y);
+    if (speler.richting === "links") {
+        // Spiegel om het midden van de speler.
+        ctx.translate(speler.grootte, 0);
+        ctx.scale(-1, 1);
+    }
+    // Pak het stukje met de ridderImage uit het huidige ridderData.frame.
+    ctx.drawImage(ridderImage, ridderData.frame * 120 + 40, 40, 40, 40,
+        0, 0, speler.grootte, speler.grootte);
+    ctx.restore();
 }
+
+
 function spawnVijand() {
     console.log("spawnvijand")
-    const vijand = { x: 0, y: 0, grootte: 40, snelheid: 1.5 };
+    const vijand = { x: 0, y: 0, grootte: 40, snelheid: 1.5, };
     const kant = Math.floor(Math.random() * 4);
 
     if (kant === 0) {
@@ -82,20 +112,31 @@ function beweeg() {
 }
 
 function beweegspeler() {
-    if (keys["d"] == true || keys["D"] == true || keys["ArrowRight"] == true) speler.x += speler.snelheid;
-    if (keys["a"] == true || keys["A"] == true || keys["ArrowLeft"] == true) speler.x -= speler.snelheid;
-    if (keys["w"] == true || keys["W"] == true || keys["ArrowUp"] == true) speler.y -= speler.snelheid;
-    if (keys["s"] == true || keys["S"] == true || keys["ArrowDown"] == true) speler.y += speler.snelheid;
+    speler.loopt = keys["d"] || keys["D"] || keys["ArrowRight"] ||
+        keys["a"] || keys["A"] || keys["ArrowLeft"] ||
+        keys["w"] || keys["W"] || keys["ArrowUp"] ||
+        keys["s"] || keys["S"] || keys["ArrowDown"];
+
+    if (keys["d"] || keys["D"] || keys["ArrowRight"]) speler.richting = "rechts";
+    if (keys["a"] || keys["A"] || keys["ArrowLeft"]) speler.richting = "links";
+
+    if (keys["d"] || keys["D"] || keys["ArrowRight"]) speler.x += speler.snelheid;
+    if (keys["a"] || keys["A"] || keys["ArrowLeft"]) speler.x -= speler.snelheid;
+    if (keys["w"] || keys["W"] || keys["ArrowUp"]) speler.y -= speler.snelheid;
+    if (keys["s"] || keys["S"] || keys["ArrowDown"]) speler.y += speler.snelheid;
     if (speler.x < 0) speler.x = 0;
     if (speler.x > canvas.width - speler.grootte) speler.x = canvas.width - speler.grootte;
     if (speler.y < 0) speler.y = 0;
     if (speler.y > canvas.height - speler.grootte) speler.y = canvas.height - speler.grootte;
 }
 
+
+
 function colisions() {
     for (const vijand of vijanden)
-    if (isCollision(speler, vijand)){
-        console.log("botsing");}
+        if (isCollision(speler, vijand)) {
+            console.log("botsing");
+        }
 }
 
 function isCollision(a, b) {
@@ -127,3 +168,10 @@ addEventListener("keyup",
 
 )
 beweeg()
+
+function doHighscore() {
+    // Cookie schrijven (blijft 30 dagen bewaard)
+    document.cookie = "highscore=Sam:120; max-age=" + 60 * 60 * 24 * 30 + "; path=/";
+    // Alle cookies lezen
+    console.log(document.cookie);
+}
