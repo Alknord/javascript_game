@@ -6,7 +6,7 @@ const vijanden = [];
 let spawnTeller = 0;
 const keys = {};
 //HP staat voor healthpoints, AD spaat voor atack damage
-const speler = { x: 0, y: 0, grootte: 50, snelheid: 5, HP: 100, AD: 10, richting: "reschts", loopt: false };
+const speler = { x: 0, y: 0, grootte: 50, snelheid: 5, HP: 100, AD: 10, richting: "reschts", loopt: false, score: 0 };
 
 function canvasgrote() {
     canvas.width = window.innerWidth;
@@ -23,39 +23,46 @@ const ridderImage = new Image();
 ridderImage.src = "assets/_Run.png";
 const ridderData = { frame: 0, frameTeller: 0 };
 
+const orcImage = new Image();
+orcImage.src = "assets/_Run.png";
+const orcData = { frame: 0, frameTeller: 0 };
+
 function drawspeler() {
-    if (!ridderImage.complete || ridderImage.naturalWidth === 0) return;
+    drawFiguur(speler, ridderImage, ridderData);
+}
+
+function drawFiguur(figuur, figuurImage, figuurData) {
+    if (!figuurImage.complete || figuurImage.naturalWidth === 0) return;
 
     // Alleen tijdens het lopen wisselen we van plaatje.
-    if (speler.loopt) {
-        ridderData.frameTeller++;
-        if (ridderData.frameTeller >= 6) {
-            ridderData.frame = (ridderData.frame + 1) % 10;
-            ridderData.frameTeller = 0;
+    if (figuur.loopt) {
+        figuurData.frameTeller++;
+        if (figuurData.frameTeller >= 6) {
+            figuurData.frame = (figuurData.frame + 1) % 10;
+            figuurData.frameTeller = 0;
         }
     } else {
-        ridderData.frame = 0;
-        ridderData.frameTeller = 0;
+        figuurData.frame = 0;
+        figuurData.frameTeller = 0;
     }
 
     ctx.save();
-    // Verplaats het tekenpunt naar de speler.
-    ctx.translate(speler.x, speler.y);
-    if (speler.richting === "links") {
-        // Spiegel om het midden van de speler.
-        ctx.translate(speler.grootte, 0);
+    // Verplaats het tekenpunt naar de figuur.
+    ctx.translate(figuur.x, figuur.y);
+    if (figuur.richting === "links") {
+        // Spiegel om het midden van de figuur.
+        ctx.translate(figuur.grootte, 0);
         ctx.scale(-1, 1);
     }
-    // Pak het stukje met de ridderImage uit het huidige ridderData.frame.
-    ctx.drawImage(ridderImage, ridderData.frame * 120 + 40, 40, 40, 40,
-        0, 0, speler.grootte, speler.grootte);
+    // Pak het stukje met de figuurImage uit het huidige figuurData.frame.
+    ctx.drawImage(figuurImage, figuurData.frame * 120 + 40, 40, 40, 40,
+        0, 0, figuur.grootte, figuur.grootte);
     ctx.restore();
 }
 
 
 function spawnVijand() {
-    console.log("spawnvijand")
-    const vijand = { x: 0, y: 0, grootte: 40, snelheid: 1.5, };
+    const vijand = { x: 0, y: 0, grootte: 50, snelheid: 1.5, HP: 1, loopt: false, richting: "rechts" };
     const kant = Math.floor(Math.random() * 4);
 
     if (kant === 0) {
@@ -90,9 +97,11 @@ function beweegVijanden() {
 }
 
 function drawVijanden() {
-    ctx.fillStyle = "green";
+    //ctx.fillStyle = "green";
     for (const vijand of vijanden) {
-        ctx.fillRect(vijand.x, vijand.y, vijand.grootte, vijand.grootte);
+       if (vijand.HP <= 0) continue;
+        //ctx.fillRect(vijand.x, vijand.y, vijand.grootte, vijand.grootte);
+       drawFiguur(vijand, orcImage, orcData);
     }
 }
 
@@ -108,6 +117,7 @@ function beweeg() {
     drawachtergrond();
     drawVijanden();
     drawspeler()
+    drawScore();
     requestAnimationFrame(beweeg)
 }
 
@@ -134,9 +144,19 @@ function beweegspeler() {
 
 function colisions() {
     for (const vijand of vijanden)
-        if (isCollision(speler, vijand)) {
-            console.log("botsing");
+        if (isCollision(speler, vijand) && vijand.HP > 0) {
+            vijand.HP -= 1;
+           speler.score += 1;
+           console.log(speler.score);
         }
+
+}
+
+function drawScore() {
+    ctx.fillStyle = "black";
+    ctx.font = "40px jacquard";
+    ctx.fillText("kills: " + speler.score, 1400, 40);
+
 }
 
 function isCollision(a, b) {
